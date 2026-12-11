@@ -316,13 +316,15 @@ const M = {
 const ROLE = {
   'ER27-0501P-0981': 'Fixed fishplate · inboard · 12-hole vernier',
   'ER27-0501P-0984': 'Fixed fishplate · outboard · 12-hole vernier',
-  'ER27-0501P-0982': 'Flap fishplate · inboard · rotates · 6-hole vernier',
-  'ER27-0501P-0985': 'Flap fishplate · outboard · rotates · 6-hole vernier',
+  'ER27-0501P-0982-B': 'Flap fishplate (rev B) · inboard · rotates · 6-hole vernier',
+  'ER27-0501P-0985-B': 'Flap fishplate (rev B) · outboard · rotates · 6-hole vernier',
+  'ER27-0501P-0892-B': 'Middle rib (rev B) · rotates with the flap on the pivot',
+  'ER27-0501P-0894-B': 'Middle rib support (rev B) · fixed pivot bearing',
   'BOARD-ASSEMBLY': 'Electronics board',
   'ER27-0501P-0827': 'Flap element 1 skin',
   'ER27-0501P-0828': 'Flap element 2 skin · right', 'ER27-0501P-0829': 'Flap element 2 skin · left',
 };
-const MOVING = new Set([...S.map(s=>s.moving), ...(mech.extraMoving||[])]), FIXED = new Set(S.map(s=>s.fixed));
+const MOVING = new Set([...S.map(s=>s.moving), ...(mech.extraMoving||[])]), FIXED = new Set([...S.map(s=>s.fixed), ...(mech.extraFixed||[])]);
 
 /* ---------- Load CAD ---------- */
 const [gltf, skinsGltf] = await Promise.all(['wing.glb', 'skins.glb'].map(u => new GLTFLoader().loadAsync(u)));
@@ -399,6 +401,10 @@ for (const [key, side] of [['R', sideR], ['L', sideL]]) {
     const pv = bolt(y1-y0+2, M.bolt); pv.position.set(PX, (y0+y1)/2, PZ); side.add(pv);
     const pin = bolt(y1-y0+2, M.pin); pin.position.set(0, (y0+y1)/2, 0); pin.visible = false; side.add(pin);
     sideObjs[key].pins.push(pin);
+  }
+  // Mid-span rib (0892-B) turns on the same axis, carried by its support (0894-B)
+  for (const [y0, y1] of mech.extraPivotsY || []) {
+    const pv = bolt(y1-y0+2, M.bolt); pv.position.set(PX, (y0+y1)/2, PZ); side.add(pv);
   }
   const ys = S.flatMap(s=>[...s.yFixed, ...s.yMoving]);
   const pts = [new THREE.Vector3(PX, Math.min(...ys)-40, PZ), new THREE.Vector3(PX, Math.max(...ys)+40, PZ)];
@@ -633,9 +639,9 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
 });
 
-$('note').textContent = 'Structure and fishplates from fishplatetestasm_asm.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
+$('note').textContent = 'Structure from fishplatetestasm_asm.stp; rev B moving fishplates (0982-B, 0985-B), middle rib 0892-B and its support 0894-B from ER27_FW_fishplates_midrib_4_new_parts.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
   + 'Flap skins 0827 and 0828/0829 are cut at the fishplate planes, y ±350 and ±600 mm; the piece between the cuts rotates. '
-  + 'Fishplates exist only on the right side in the file, so the left side is a mirror. Pin positions come from the hole pattern: '
+  + 'These parts exist only on the right side in the files, so the left side is a mirror. Pin positions come from the hole pattern: '
   + `${S[0].hf.length} fixed holes × ${S[0].hm.length} flap holes about the pivot at x ${PX}, z ${PZ} mm.`;
 
 goView('mech', true);

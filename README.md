@@ -10,3 +10,8 @@ Open: double-click `start.command` (it starts a local server and opens http://lo
 - `skins.glb`: wing skins from `er27-0501a-0110_asmsurfaces.stp`. Built with
   `tools/skins.py <surfaces.stp> skins.glb ER27-0501P-0827,ER27-0501P-0828,ER27-0501P-0829 350,600`,
   which cuts those flap-element skins at y = ±350 and ±600. The pieces between the cuts are the moving flap segments.
+
+## Rev B parts
+`wing.glb` has rev B of 0982, 0985, 0892 and 0894 from `ER27_FW_fishplates_midrib_4_new_parts.stp`, merged with
+`tools/merge.py old.glb new.glb wing.glb "OLD=NEW:SRC,..."`. The middle rib 0892-B now turns on the flap pivot (424, 196),
+so it is listed in `extraMoving`; its support 0894-B is in `extraFixed`. Hole patterns and outlines come from `tools/wires.py`.

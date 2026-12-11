@@ -12,7 +12,7 @@ Open: double-click `start.command` (it starts a local server and opens http://lo
   which cuts those flap-element skins at y = ±350 and ±600. The pieces between the cuts are the moving flap segments.
 
 ## Rev B parts
-`wing.glb` has the ±6° rev C fishplates (0981-C, 0982-C, 0984-C, 0985-C) and rib 0892-B / support 0894-B from `ER27_FW_fishplates_midrib_PM6_0p5deg.stp` (pivot at x 425, z 200), merged with
+`wing.glb` has the ±6° rev C fishplates (0981-C, 0982-C, 0984-C, 0985-C) and rib 0892-B / support 0894-B from `fishplateupdate.stp` (pivot at x 425, z 200), merged with
 `tools/merge.py old.glb new.glb wing.glb "OLD=NEW:SRC,..."`. The middle rib 0892-B now turns on the flap pivot (425, 200),
 so it is listed in `extraMoving`; its support 0894-B is in `extraFixed`. Hole patterns and outlines come from `tools/wires.py`.
 

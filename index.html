@@ -236,7 +236,7 @@ import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.j
 const $ = id => document.getElementById(id);
 const deg = Math.PI/180;
 // Bump ASSET_V whenever wing.glb / skins.glb / mech.json change, so browsers fetch the new files instead of a cached copy
-const ASSET_V = '2026-12-11-revC';
+const ASSET_V = '2026-12-11-revC2';
 const asset = f => `${f}?v=${ASSET_V}`;
 const mech = await (await fetch(asset('mech.json'))).json();
 const [PX, PZ] = mech.pivot;
@@ -649,7 +649,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
 });
 
-$('note').textContent = 'Structure from fishplatetestasm_asm.stp; rev C ±6° fishplates (0981-C, 0982-C, 0984-C, 0985-C), middle rib 0892-B and its support 0894-B from ER27_FW_fishplates_midrib_PM6_0p5deg.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
+$('note').textContent = 'Structure from fishplatetestasm_asm.stp; rev C ±6° fishplates (0981-C, 0982-C, 0984-C, 0985-C), middle rib 0892-B and its support 0894-B from fishplateupdate.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
   + 'Flap skins 0827 and 0828/0829 are cut at the fishplate planes, y ±350 and ±600 mm; the piece between the cuts rotates. '
   + 'These parts exist only on the right side in the files, so the left side is a mirror. Pin positions come from the hole pattern: '
   + `${S[0].hf.length} fixed holes × ${S[0].hm.length} flap holes about the pivot at x ${PX}, z ${PZ} mm.`;

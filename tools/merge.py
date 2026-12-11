@@ -1,5 +1,5 @@
 # merge.py base.glb new.glb out.glb "OLD=NEWNAME:SRCNAME,..."  -- replace meshes in base with meshes from new
-import sys, json, struct, numpy as np
+import os, sys, json, struct, numpy as np
 def read(p):
     f=open(p,'rb').read(); jl=struct.unpack('<I',f[12:16])[0]; g=json.loads(f[20:20+jl]); b=f[20+jl+8:]
     out={}
@@ -13,7 +13,10 @@ base=read(sys.argv[1]); new=read(sys.argv[2])
 meshes=dict(base)
 for spec in sys.argv[4].split(','):
     old, rest = spec.split('='); newname, src = rest.split(':')
-    meshes.pop(old, None); meshes[newname]=new[src]
+    P,N,I=new[src]
+    if os.environ.get('RIGHTONLY'):          # keep only the +y (right) instance
+        I=I[P[I].mean(1)[:,1]>0]; u,inv=np.unique(I,return_inverse=True); P,N,I=P[u],N[u],inv.reshape(-1,3).astype(np.uint32)
+    meshes.pop(old, None); meshes[newname]=(P,N,I)
 bin_=bytearray(); bvs=[]; accs=[]; gm=[]; nodes=[]
 def view(bb,t):
     while len(bin_)%4: bin_.append(0)

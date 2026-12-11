@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Front wing — fishplate flap adjustment</title>
+<style>
+:root{
+  --bg1:#f5f5f7; --bg2:#e8e8ed;
+  --label:#1d1d1f; --label2:rgba(60,60,67,.72); --label3:rgba(60,60,67,.45);
+  --sep:rgba(60,60,67,.14); --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.2);
+  --glass:rgba(255,255,255,.72);
+  --orange:#ff8a1f; --slate:#2f6fe0; --red:#e0412a; --green:#28a745; --blue:#0071e3;
+  --r:14px;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--label);background:radial-gradient(120% 90% at 40% 30%,#ffffff 0%,var(--bg1) 45%,var(--bg2) 100%)}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;outline:none}
+
+/* Header */
+header{z-index:2;position:fixed;top:22px;left:26px;pointer-events:none;max-width:44vw}
+header h1{margin:0;font:600 24px/1.15 -apple-system,"SF Pro Display",sans-serif;letter-spacing:-.02em}
+header p{margin:6px 0 0;font-size:13px;color:var(--label2);line-height:1.4}
+
+.legend{z-index:2;position:fixed;left:26px;top:96px;flex-direction:column;gap:7px;display:flex;gap:16px;font-size:12px;color:var(--label2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* Panel */
+.panel{z-index:3;position:fixed;top:16px;right:16px;bottom:16px;width:344px;overflow:auto;
+  background:var(--glass);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+  border:1px solid rgba(255,255,255,.6);border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  padding:20px 18px 18px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--label3);margin:0 0 6px}
+.readout{display:flex;align-items:baseline;gap:8px}
+.big{font:600 48px/1 -apple-system,"SF Pro Display",sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.unitnote{font-size:13px;color:var(--label2)}
+.sub{font-size:12.5px;color:var(--label2);margin-top:6px;line-height:1.4}
+.sub b{color:var(--label);font-weight:600}
+
+.stepper{display:flex;align-items:center;gap:10px;margin-top:16px}
+.stepbtn{width:34px;height:34px;flex:none;border-radius:50%;border:none;background:var(--fill);color:var(--label);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:background .15s}
+.stepbtn:hover{background:var(--fill2)} .stepbtn:active{transform:scale(.95)}
+.stepbtn:focus-visible,.seg button:focus-visible,.sw input:focus-visible+span,.play:focus-visible{outline:3px solid rgba(0,113,227,.45);outline-offset:2px}
+.track{position:relative;flex:1;height:34px;touch-action:none;cursor:pointer}
+.rail{position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:var(--fill2)}
+.fillbar{position:absolute;top:15px;height:4px;border-radius:2px;background:var(--orange)}
+.tick{position:absolute;top:24px;width:1.5px;height:6px;margin-left:-.75px;background:var(--label3);border-radius:1px}
+.tick.zero{height:9px;background:var(--label2)}
+.thumb{position:absolute;top:6px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 2px 6px rgba(0,0,0,.18);transition:left .12s}
+.scale{display:flex;justify-content:space-between;font-size:11px;color:var(--label3);margin:2px 44px 0;font-variant-numeric:tabular-nums}
+
+.pin{margin-top:14px;padding:10px 12px;border-radius:12px;background:var(--fill);font-size:12.5px;line-height:1.45;color:var(--label2)}
+.pin b{color:var(--label);font-weight:600}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:1px}
+
+hr{border:none;border-top:1px solid var(--sep);margin:18px 0 14px}
+
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{flex:1;border:none;background:transparent;font:500 12.5px -apple-system,sans-serif;color:var(--label);padding:6px 4px;border-radius:7px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+
+.insets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.inset{background:rgba(255,255,255,.75);border-radius:12px;border:1px solid var(--sep);overflow:hidden}
+.inset svg{display:block;width:100%;height:150px}
+.inset .cap{font-size:11px;color:var(--label2);padding:6px 9px 7px;border-top:1px solid var(--sep)}
+
+.row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;font-size:13.5px}
+.row+.row{border-top:1px solid var(--sep)}
+.sw{position:relative;width:42px;height:26px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;border-radius:13px;background:var(--fill2);transition:background .2s}
+.sw span:after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked+span{background:#34c759}
+.sw input:checked+span:after{transform:translateX(16px)}
+
+.note{font-size:11.5px;color:var(--label3);line-height:1.45;margin-top:14px}
+
+/* bottom bar */
+.dock{z-index:3;position:fixed;left:50%;transform:translateX(calc(-50% - 180px));bottom:20px;display:flex;gap:10px;align-items:center;
+  background:var(--glass);backdrop-filter:saturate(180%) blur(24px);-webkit-backdrop-filter:saturate(180%) blur(24px);
+  border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:6px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.dock .seg{width:330px}
+.play{height:32px;border:none;border-radius:9px;background:var(--blue);color:#fff;font:600 12.5px -apple-system,sans-serif;padding:0 14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.play svg{width:11px;height:11px}
+
+/* 3D labels */
+.lbl{font:600 11px -apple-system,sans-serif;color:var(--label);background:rgba(255,255,255,.88);padding:4px 8px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.12);white-space:nowrap;pointer-events:none;transition:opacity .25s}
+.lbl.o{color:#b85c00}
+.lbl.hidden{opacity:0!important}
+.tip{position:fixed;pointer-events:none;font-size:12px;background:rgba(29,29,31,.86);color:#fff;padding:6px 9px;border-radius:8px;opacity:0;transition:opacity .12s;line-height:1.35;z-index:5}
+.tip small{color:rgba(255,255,255,.7)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font-size:13px;color:var(--label2);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.thumb{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading">Loading CAD…</div>
+
+<header>
+  <h1>Fishplate flap adjustment</h1>
+  <p>The upper flap segment pivots about a single bolt and is locked by one pin in a vernier hole pattern at the rear.</p>
+</header>
+
+<div class="legend" aria-label="Legend">
+  <span><i style="background:var(--orange)"></i>Flap segment (moves)</span>
+  <span><i style="background:var(--red)"></i>Flap fishplate (moves)</span>
+  <span><i style="background:var(--slate)"></i>Fixed fishplate</span>
+  <span><i style="background:#dcdde0"></i>Fixed wing</span>
+  <span><i style="background:var(--green);border-radius:50%"></i>Pin / pivot</span>
+</div>
+
+<aside class="panel" aria-label="Controls">
+  <p class="eyebrow">Flap angle</p>
+  <div class="readout"><span class="big" id="val">0.0°</span><span class="unitnote">vs. CAD nominal</span></div>
+  <div class="sub" id="dir">Trailing edge <b>up</b> = more angle of attack</div>
+
+  <div class="stepper">
+    <button class="stepbtn" id="dec" aria-label="Previous hole position">−</button>
+    <div class="track" id="track" role="slider" tabindex="0" aria-label="Flap angle" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+      <div class="rail"></div><div class="fillbar" id="fillbar"></div><div id="ticks"></div><div class="thumb" id="thumb"></div>
+    </div>
+    <button class="stepbtn" id="inc" aria-label="Next hole position">+</button>
+  </div>
+  <div class="scale"><span id="smin"></span><span>0°</span><span id="smax"></span></div>
+
+  <div class="pin" id="pin"></div>
+
+  <hr>
+  <p class="eyebrow">Section at fishplate</p>
+  <div class="seg" id="station" role="group" aria-label="Station">
+    <button aria-pressed="true" data-i="0">Inboard · y 350</button>
+    <button aria-pressed="false" data-i="1">Outboard · y 600</button>
+  </div>
+  <div class="insets">
+    <div class="inset"><svg id="svgFull" aria-label="Side section of fishplates"></svg><div class="cap">Whole plate · pivot ⊕</div></div>
+    <div class="inset"><svg id="svgZoom" aria-label="Vernier hole close-up"></svg><div class="cap">Vernier holes · <span style="color:var(--green)">●</span> pinned</div></div>
+  </div>
+
+  <hr>
+  <div class="row"><label for="tGhost">Ghost at nominal</label><span class="sw"><input type="checkbox" id="tGhost" checked><span></span></span></div>
+  <div class="row"><label for="tAxis">Pivot axis</label><span class="sw"><input type="checkbox" id="tAxis" checked><span></span></span></div>
+  <div class="row"><label for="tSkins">Wing skins</label><span class="sw"><input type="checkbox" id="tSkins" checked><span></span></span></div>
+  <div class="row"><label for="tXray">X-ray skins</label><span class="sw"><input type="checkbox" id="tXray"><span></span></span></div>
+
+  <p class="note" id="note"></p>
+</aside>
+
+<div class="dock">
+  <div class="seg" id="views" role="group" aria-label="Camera">
+    <button aria-pressed="false" data-v="overview">Overview</button>
+    <button aria-pressed="true" data-v="mech">Mechanism</button>
+    <button aria-pressed="false" data-v="side">Side</button>
+  </div>
+  <button class="play" id="play" aria-pressed="false"><svg viewBox="0 0 10 10"><path d="M2 1l7 4-7 4z" fill="#fff"/></svg><span>Sweep</span></button>
+</div>
+<div class="tip" id="tip"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+const $ = id => document.getElementById(id);
+const deg = Math.PI/180;
+const mech = await (await fetch('mech.json')).json();
+const [PX, PZ] = mech.pivot;
+
+/* ---------- Vernier analysis: which flap angles can actually be pinned ---------- */
+// Holes as polar coords about the pivot in the x–z plane (x forward, z up).
+const polar = ([x,z]) => ({x, z, r: Math.hypot(x-PX, z-PZ), a: Math.atan2(z-PZ, x-PX)/deg});
+const S = mech.stations.map(s => ({...s, hf: s.holesFixed.map(polar), hm: s.holesMoving.map(polar)}));
+// Rows: holes at the same radius. Number holes along the arc from the trailing-edge end.
+for (const s of S) for (const list of [s.hf, s.hm]) {
+  const radii = [...new Set(list.map(h => Math.round(h.r)))].sort((a,b)=>b-a);
+  for (const h of list) h.row = radii.indexOf(Math.round(h.r)) === 0 ? 'outer' : 'inner';
+  for (const row of ['outer','inner']) list.filter(h=>h.row===row).sort((a,b)=>a.a-b.a).forEach((h,i,arr)=>{h.n=i+1; h.of=arr.length;});
+}
+// A flap angle Δ (+ = trailing edge up) is valid when a flap hole lands on a fixed hole of the same radius.
+// Rotating the flap by +Δ moves a hole from polar angle a to a − Δ.
+const settings = new Map();
+S[0].hf.forEach((f,fi) => S[0].hm.forEach((m,mi) => {
+  if (Math.abs(f.r - m.r) > 0.3) return;
+  const d = Math.round((m.a - f.a)*2)/2;          // design pitch is 0.5°
+  if (!settings.has(d)) settings.set(d, []);
+  settings.get(d).push({fi, mi});
+}));
+const VALID = [...settings.keys()].sort((a,b)=>a-b);
+const MIN = VALID[0], MAX = VALID[VALID.length-1];
+
+/* ---------- Renderer / scene ---------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+stage.appendChild(renderer.domElement);
+const labels = new CSS2DRenderer(); labels.setSize(innerWidth, innerHeight);
+Object.assign(labels.domElement.style, {position:'fixed', inset:'0', pointerEvents:'none', zIndex:1});
+document.body.appendChild(labels.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.75;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(900, -300, 1600); sun.target.position.set(620, 0, 120);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-900, right:900, top:900, bottom:-900, near:100, far:4000});
+sun.shadow.bias = -0.0004; sun.shadow.radius = 6;
+scene.add(sun, sun.target);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.ShadowMaterial({opacity:0.10}));
+ground.position.set(620, 0, 30); ground.receiveShadow = true; scene.add(ground);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 5, 20000);
+camera.up.set(0,0,1);
+const PANEL = 376;
+function applyOffset(){ const p = innerWidth > 900 ? PANEL : 0; camera.setViewOffset(innerWidth + p, innerHeight, p, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); }
+applyOffset();
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 120; controls.maxDistance = 6000;
+
+/* ---------- Materials ---------- */
+const CLIP = new THREE.Plane(new THREE.Vector3(0, -1, 0), 607);
+renderer.localClippingEnabled = true;
+const M = {
+  struct: new THREE.MeshStandardMaterial({color:0xd4d6da, roughness:0.55, metalness:0.0, side:THREE.DoubleSide}),
+  board:  new THREE.MeshStandardMaterial({color:0x3d4a42, roughness:0.6, side:THREE.DoubleSide}),
+  fixed:  new THREE.MeshStandardMaterial({color:0x2f6fe0, roughness:0.45, metalness:0.1, side:THREE.DoubleSide}),
+  moving: new THREE.MeshStandardMaterial({color:0xe0412a, roughness:0.4, metalness:0.0, side:THREE.DoubleSide}),
+  skin:   new THREE.MeshStandardMaterial({color:0xe4e5e8, roughness:0.42, metalness:0.0, side:THREE.DoubleSide}),
+  flap:   new THREE.MeshStandardMaterial({color:0xff8a1f, roughness:0.35, metalness:0.0, side:THREE.DoubleSide, emissive:0x2a1000}),
+  ghost:  new THREE.MeshBasicMaterial({color:0xff8a1f, transparent:true, opacity:0.16, depthWrite:false, side:THREE.DoubleSide}),
+  pin:    new THREE.MeshStandardMaterial({color:0x2bb24c, roughness:0.3, metalness:0.4}),
+  bolt:   new THREE.MeshStandardMaterial({color:0x26292e, roughness:0.35, metalness:0.7}),
+};
+
+const ROLE = {
+  'ER27-0501P-0981': 'Fixed fishplate · inboard · 12-hole vernier',
+  'ER27-0501P-0984': 'Fixed fishplate · outboard · 12-hole vernier',
+  'ER27-0501P-0982': 'Flap fishplate · inboard · rotates · 6-hole vernier',
+  'ER27-0501P-0985': 'Flap fishplate · outboard · rotates · 6-hole vernier',
+  'BOARD-ASSEMBLY': 'Electronics board',
+  'ER27-0501P-0827': 'Flap element 1 skin',
+  'ER27-0501P-0828': 'Flap element 2 skin · right', 'ER27-0501P-0829': 'Flap element 2 skin · left',
+};
+const MOVING = new Set([...S.map(s=>s.moving), ...(mech.extraMoving||[])]), FIXED = new Set(S.map(s=>s.fixed));
+
+/* ---------- Load CAD ---------- */
+const [gltf, skinsGltf] = await Promise.all(['wing.glb', 'skins.glb'].map(u => new GLTFLoader().loadAsync(u)));
+$('loading').remove();
+const root = new THREE.Group(); scene.add(root);
+// Pivot frames: one for the modelled (right, +y) side and one mirrored copy (left, −y).
+const sideR = new THREE.Group(), sideL = new THREE.Group(); sideL.scale.y = -1;
+const flapR = new THREE.Group(), flapL = new THREE.Group(), ghostR = new THREE.Group(), ghostL = new THREE.Group();
+for (const [side, flap, ghost] of [[sideR, flapR, ghostR],[sideL, flapL, ghostL]]) {
+  flap.position.set(PX, 0, PZ); ghost.position.set(PX, 0, PZ);
+  side.add(flap, ghost); root.add(side);
+}
+const pickables = [];
+const meshes = [];
+gltf.scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+for (const o of meshes) {
+  const name = o.name;
+  o.castShadow = true; o.receiveShadow = true;
+  o.userData.name = name;
+  if (MOVING.has(name)) {
+    o.material = M.moving;
+    o.geometry.translate(-PX, 0, -PZ);           // geometry relative to pivot
+    flapR.add(o);
+    const g = new THREE.Mesh(o.geometry, M.ghost); ghostR.add(g);
+    const l = o.clone(); l.userData = {name, mirrored:true}; flapL.add(l);
+    ghostL.add(new THREE.Mesh(o.geometry, M.ghost));
+    pickables.push(o, l);
+  } else if (FIXED.has(name)) {
+    o.material = M.fixed; sideR.add(o);
+    const l = o.clone(); l.userData = {name, mirrored:true}; sideL.add(l);
+    pickables.push(o, l);
+  } else {
+    o.material = name === 'BOARD-ASSEMBLY' ? M.board : M.struct;
+    root.add(o); pickables.push(o);
+  }
+}
+// Skins: flap-element surfaces were split at the fishplate planes (y = ±350, ±600) by tools/skins.py.
+const skinMeshes = [];
+const skinFlapL = new THREE.Group(), skinGhostL = new THREE.Group();
+for (const g of [skinFlapL, skinGhostL]) { g.position.set(PX, 0, PZ); root.add(g); }
+skinsGltf.scene.traverse(o => { if (o.isMesh) skinMeshes.push(o); });
+for (const o of skinMeshes) {
+  const [name, tag] = o.name.split('|');
+  o.castShadow = true; o.receiveShadow = true;
+  o.userData = {name, tag, skin: true};
+  if (tag === 'flapR' || tag === 'flapL') {
+    o.material = M.flap;
+    o.geometry.translate(-PX, 0, -PZ);
+    // Real geometry on both sides, so these go in un-mirrored pivot frames
+    (tag === 'flapR' ? flapR : skinFlapL).add(o);
+    (tag === 'flapR' ? ghostR : skinGhostL).add(new THREE.Mesh(o.geometry, M.ghost));
+  } else {
+    o.material = M.skin; root.add(o);
+  }
+  pickables.push(o);
+}
+
+/* ---------- Pins, pivot bolts, axis ---------- */
+function bolt(len, mat, head=true) {
+  const g = new THREE.Group();
+  const shank = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, len, 20), mat);
+  g.add(shank);
+  if (head) {
+    const h = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.75, 2.2, 6), mat); h.position.y = len/2 + 1.1; g.add(h);
+    const n = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.0, 2.4, 6), mat); n.position.y = -len/2 - 1.2; g.add(n);
+  }
+  g.traverse(m => m.castShadow = true);
+  return g; // axis along local y, which is the spanwise axis here
+}
+const sideObjs = {R: {pins: [], axis: null}, L: {pins: [], axis: null}};
+for (const [key, side] of [['R', sideR], ['L', sideL]]) {
+  for (const s of S) {
+    const y0 = Math.min(...s.yFixed, ...s.yMoving), y1 = Math.max(...s.yFixed, ...s.yMoving);
+    const pv = bolt(y1-y0+2, M.bolt); pv.position.set(PX, (y0+y1)/2, PZ); side.add(pv);
+    const pin = bolt(y1-y0+2, M.pin); pin.position.set(0, (y0+y1)/2, 0); pin.visible = false; side.add(pin);
+    sideObjs[key].pins.push(pin);
+  }
+  const ys = S.flatMap(s=>[...s.yFixed, ...s.yMoving]);
+  const pts = [new THREE.Vector3(PX, Math.min(...ys)-40, PZ), new THREE.Vector3(PX, Math.max(...ys)+40, PZ)];
+  const axis = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineDashedMaterial({color:0xff6a00, dashSize:8, gapSize:5, depthTest:false, transparent:true, opacity:0.9}));
+  axis.computeLineDistances(); axis.renderOrder = 10; side.add(axis); sideObjs[key].axis = axis;
+}
+
+// 3D callouts (right side only, to keep the scene calm)
+function label(text, cls, pos) {
+  const d = document.createElement('div'); d.className = 'lbl ' + (cls||''); d.textContent = text;
+  const o = new CSS2DObject(d); o.position.copy(pos); return o;
+}
+const yMid = (S[0].yMoving[1] + S[1].yMoving[0]) / 2;
+const lblAxis = label('Pivot axis', 'o', new THREE.Vector3(PX, yMid, PZ + 6)); sideR.add(lblAxis);
+const hf0 = S[0].hf[0];
+const lblPin = label('Vernier pin', '', new THREE.Vector3(0,0,0)); sideR.add(lblPin);
+const lblAngle = label('', 'o', new THREE.Vector3()); sideR.add(lblAngle);
+
+/* ---------- Slider UI ---------- */
+const track = $('track'), thumb = $('thumb'), fillbar = $('fillbar');
+const pct = v => (v - MIN) / (MAX - MIN) * 100;
+$('ticks').innerHTML = VALID.map(v => `<div class="tick${v===0?' zero':''}" style="left:${pct(v)}%"></div>`).join('');
+$('smin').textContent = fmt(MIN); $('smax').textContent = fmt(MAX);
+track.setAttribute('aria-valuemin', MIN); track.setAttribute('aria-valuemax', MAX);
+function fmt(v){ return (v>0?'+':v<0?'−':'') + Math.abs(v).toFixed(1) + '°'; }
+
+let target = 0, current = 0, station = 0;
+function setTarget(v, user=true) {
+  target = VALID.reduce((b, x) => Math.abs(x - v) < Math.abs(b - v) ? x : b, VALID[0]);
+  if (user) stopSweep();
+  updateUI();
+}
+function stepBy(k){ const i = VALID.indexOf(target); setTarget(VALID[Math.max(0, Math.min(VALID.length-1, i + k))]); }
+$('dec').onclick = () => stepBy(-1); $('inc').onclick = () => stepBy(1);
+track.addEventListener('keydown', e => {
+  if (e.key==='ArrowLeft'||e.key==='ArrowDown'){ stepBy(-1); e.preventDefault(); }
+  if (e.key==='ArrowRight'||e.key==='ArrowUp'){ stepBy(1); e.preventDefault(); }
+  if (e.key==='Home'){ setTarget(MIN); } if (e.key==='End'){ setTarget(MAX); }
+});
+const fromEvent = e => { const r = track.getBoundingClientRect(); return MIN + Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * (MAX - MIN); };
+track.addEventListener('pointerdown', e => { track.setPointerCapture(e.pointerId); setTarget(fromEvent(e)); track.focus(); });
+track.addEventListener('pointermove', e => { if (track.hasPointerCapture(e.pointerId)) setTarget(fromEvent(e)); });
+
+function describePins(st, d) {
+  const s = S[st];
+  return settings.get(d).map(({fi, mi}) => {
+    const f = s.hf[fi], m = s.hm[mi];
+    return `${f.row === 'outer' ? 'Outer' : 'Inner'} row: fixed hole <b>${f.n}/${f.of}</b> ↔ flap hole <b>${m.n}/${m.of}</b>`;
+  }).join('<br>');
+}
+function updateUI() {
+  $('val').textContent = fmt(target);
+  $('dir').innerHTML = target === 0 ? 'Trailing edge <b>up</b> = more angle of attack'
+    : `Trailing edge <b>${target > 0 ? 'up' : 'down'}</b> · ${target > 0 ? 'more' : 'less'} flap angle than nominal`;
+  thumb.style.left = pct(target) + '%';
+  const a = pct(Math.min(0, target)), b = pct(Math.max(0, target));
+  Object.assign(fillbar.style, {left: a + '%', width: (b - a) + '%'});
+  track.setAttribute('aria-valuenow', target); track.setAttribute('aria-valuetext', fmt(target));
+  $('pin').innerHTML = `<span class="dot"></span>${describePins(station, target)}`
+    + `<br><span style="color:var(--label3)">${VALID.length} pinnable positions, 0.5° steps</span>`;
+  drawInsets();
+}
+
+/* ---------- 2D section insets (front of car to the left, as seen from the right side) ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+function rot([x,z], d) { // rotate plate point about pivot by flap angle d (+ = trailing edge up)
+  const c = Math.cos(-d*deg), s = Math.sin(-d*deg), dx = x-PX, dz = z-PZ;
+  return [PX + dx*c - dz*s, PZ + dx*s + dz*c];
+}
+const P = ([x,z]) => `${(-x).toFixed(2)},${(-z).toFixed(2)}`;
+function drawInset(svg, view, zoom) {
+  const s = S[station], d = current;
+  const poly = (pts, fill, stroke, sw, op=1) => `<polygon points="${pts.map(P).join(' ')}" fill="${fill}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+  const hr = mech.holeR;
+  const settled = Math.abs(d - target) < 0.02;
+  const active = settled ? settings.get(target) : [];
+  let h = '';
+  h += poly(s.outlineFixed, '#cfdcf6', '#2f6fe0', zoom?0.3:0.7, 1);
+  const mo = s.outlineMoving.map(p => rot(p, d));
+  h += poly(mo, '#e0412a', '#c22f1a', zoom?0.35:0.9, 0.25);
+  if (zoom) {
+    s.hf.forEach(f => h += `<circle cx="${-f.x}" cy="${-f.z}" r="${hr}" fill="#fff" stroke="#3b4756" stroke-width=".25"/>`);
+    s.hm.forEach(m => { const [x,z] = rot([m.x,m.z], d); h += `<circle cx="${-x}" cy="${-z}" r="${hr}" fill="none" stroke="#c22f1a" stroke-width=".45"/>`; });
+    active.forEach(({fi}) => { const f = s.hf[fi]; h += `<circle cx="${-f.x}" cy="${-f.z}" r="${hr*1.05}" fill="#2bb24c"/><circle cx="${-f.x}" cy="${-f.z}" r="${hr*2.1}" fill="none" stroke="#2bb24c" stroke-width=".3" opacity=".6"/>`; });
+  } else {
+    // swept arc of the pinned radius + pivot marker
+    const r = s.hf[0].r;
+    h += `<circle cx="${-PX}" cy="${-PZ}" r="${r}" fill="none" stroke="#1d1d1f" stroke-opacity=".12" stroke-width=".6" stroke-dasharray="3 3"/>`;
+    h += `<circle cx="${-PX}" cy="${-PZ}" r="3.2" fill="#26292e"/><circle cx="${-PX}" cy="${-PZ}" r="6" fill="none" stroke="#26292e" stroke-width=".8"/>`;
+    active.forEach(({fi}) => { const f = s.hf[fi]; h += `<circle cx="${-f.x}" cy="${-f.z}" r="3" fill="#2bb24c"/>`; });
+    h += `<text x="${-PX-30}" y="${-PZ+40}" font-size="9" fill="#6e6e73" font-family="-apple-system">← front</text>`;
+  }
+  svg.setAttribute('viewBox', view);
+  svg.innerHTML = h;
+}
+function views(s) {
+  const xs = s.outlineFixed.map(p=>p[0]), zs = s.outlineFixed.map(p=>p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const full = `${-x1-12} ${-z1-26} ${x1-x0+24} ${z1-z0+52}`;
+  const hx = s.hf.map(h=>h.x), hz = s.hf.map(h=>h.z);
+  const cx = (Math.min(...hx)+Math.max(...hx))/2, cz = (Math.min(...hz)+Math.max(...hz))/2, w = 34;
+  return {full, zoom: `${-cx-w/2} ${-cz-w*0.62} ${w} ${w*1.24}`};
+}
+function drawInsets() { const v = views(S[station]); drawInset($('svgFull'), v.full, false); drawInset($('svgZoom'), v.zoom, true); }
+$('station').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  station = +b.dataset.i;
+  [...$('station').children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  updateUI();
+});
+
+/* ---------- Toggles ---------- */
+const applyToggles = () => {
+  const ghost = $('tGhost').checked;
+  ghostR.visible = ghostL.visible = ghost;
+  sideObjs.R.axis.visible = $('tAxis').checked; sideObjs.L.axis.visible = $('tAxis').checked;
+  lblAxis.visible = $('tAxis').checked;
+  const skins = $('tSkins').checked, xray = $('tXray').checked && skins;
+  $('tXray').disabled = !skins;
+  for (const o of skinMeshes) o.visible = skins;
+  for (const [m, op] of [[M.skin, 0.16], [M.flap, 0.4]]) { m.transparent = xray; m.opacity = xray ? op : 1; m.depthWrite = !xray; m.needsUpdate = true; }
+};
+['tGhost','tAxis','tSkins','tXray'].forEach(id => $(id).addEventListener('change', applyToggles));
+
+/* ---------- Camera presets ---------- */
+const VIEWS = {
+  overview: {pos:[2350, 1900, 1500], tgt:[600, 0, 150],   fov:30},
+  mech:     {pos:[-330, 860, 720],   tgt:[410, 460, 200], fov:30},
+  side:     {pos:[400, 2900, 215],   tgt:[400, 470, 215], fov:11},
+};
+let camAnim = null;
+let viewKey = 'mech';
+function goView(k, instant=false) {
+  const v = VIEWS[k]; viewKey = k;
+  // Side view: section cut just outboard of the flap so the endplate doesn't block it
+  for (const m of Object.values(M)) { m.clippingPlanes = k === 'side' ? [CLIP] : []; m.needsUpdate = true; }
+  for (const l of [lblAxis, lblPin, lblAngle]) l.element.classList.toggle('hidden', k === 'overview');
+  [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k));
+  const from = {pos: camera.position.clone(), tgt: controls.target.clone(), fov: camera.fov};
+  const to = {pos: new THREE.Vector3(...v.pos), tgt: new THREE.Vector3(...v.tgt), fov: v.fov};
+  if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { camAnim = {from:to, to, t0:-1e9}; return; }
+  camAnim = {from, to, t0: performance.now()};
+}
+$('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goView(b.dataset.v); });
+
+/* ---------- Sweep ---------- */
+let sweep = null;
+function stopSweep(){ if (!sweep) return; clearInterval(sweep.id); sweep = null; $('play').setAttribute('aria-pressed','false'); $('play').querySelector('span').textContent = 'Sweep'; }
+$('play').onclick = () => {
+  if (sweep) return stopSweep();
+  let i = VALID.indexOf(target), dir = 1;
+  sweep = {id: setInterval(() => {
+    if (i + dir >= VALID.length || i + dir < 0) dir = -dir;
+    i += dir; setTarget(VALID[i], false);
+  }, 380)};
+  $('play').setAttribute('aria-pressed','true'); $('play').querySelector('span').textContent = 'Stop';
+};
+
+/* ---------- Hover tooltip ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $('tip');
+let lastPick = 0;
+renderer.domElement.addEventListener('pointermove', e => {
+  const now = performance.now(); if (now - lastPick < 60) return; lastPick = now;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(pickables.filter(o => o.visible && o.parent.visible && !(o.material.transparent && o.material.opacity < 0.5)), false)[0];
+  if (!hit) { tip.style.opacity = 0; return; }
+  const n = hit.object.userData.name;
+  const ud = hit.object.userData, part = ud.tag === 'flapR' || ud.tag === 'flapL' ? ' · moving segment' : ud.skin ? ' · fixed' : '';
+  tip.innerHTML = `${ROLE[n] || (ud.skin ? 'Wing skin' : 'Wing structure')}${part}${ud.mirrored ? ' (mirrored)' : ''}<br><small>${n}</small>`;
+  tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; tip.style.opacity = 1;
+});
+renderer.domElement.addEventListener('pointerleave', () => tip.style.opacity = 0);
+
+/* ---------- Frame update ---------- */
+const s0 = S[1];   // outboard station: closest to the default cameras
+function placePins() {
+  const settled = Math.abs(current - target) < 0.02;
+  const act = settled ? settings.get(target)[0] : null;
+  for (const key of ['R','L']) S.forEach((s, si) => {
+    const pin = sideObjs[key].pins[si];
+    pin.visible = !!act;
+    if (act) { const f = s.hf[act.fi]; pin.position.x = f.x; pin.position.z = f.z; }
+  });
+  if (act) { const f = s0.hf[act.fi]; lblPin.position.set(f.x, Math.max(...s0.yFixed) + 4, f.z + 9); }
+  lblPin.element.style.opacity = act ? 1 : 0;
+  const tipPt = rot([s0.hm[0].x, s0.hm[0].z], current);
+  lblAngle.position.set(tipPt[0] - 6, Math.max(...s0.yFixed), tipPt[1] + 30);
+  lblAngle.element.textContent = fmt(Math.round(current*10)/10);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const prev = current;
+  current += (target - current) * (1 - Math.exp(-dt * 14));
+  if (Math.abs(target - current) < 0.005) current = target;
+  for (const f of [flapR, flapL, skinFlapL]) f.rotation.y = current * deg;
+  ghostR.visible = ghostL.visible = skinGhostL.visible = false;
+  if ($('tGhost').checked && Math.abs(current) > 0.05) { ghostR.visible = true; ghostL.visible = skinGhostL.visible = true; }
+  if (prev !== current || frame.first) { placePins(); drawInsets(); frame.first = false; }
+
+  if (camAnim) {
+    const t = Math.min(1, (now - camAnim.t0) / 900), k = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+    camera.position.lerpVectors(camAnim.from.pos, camAnim.to.pos, k);
+    controls.target.lerpVectors(camAnim.from.tgt, camAnim.to.tgt, k);
+    camera.fov = camAnim.from.fov + (camAnim.to.fov - camAnim.from.fov) * k; applyOffset();
+    if (t >= 1) camAnim = null;
+  }
+  controls.update();
+  renderer.render(scene, camera); labels.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+frame.first = true;
+controls.addEventListener('start', () => camAnim = null);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; applyOffset();
+  renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
+});
+
+$('note').textContent = 'Structure and fishplates from fishplatetestasm_asm.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
+  + 'Flap skins 0827 and 0828/0829 are cut at the fishplate planes, y ±350 and ±600 mm; the piece between the cuts rotates. '
+  + 'Fishplates exist only on the right side in the file, so the left side is a mirror. Pin positions come from the hole pattern: '
+  + `${S[0].hf.length} fixed holes × ${S[0].hm.length} flap holes about the pivot at x ${PX}, z ${PZ} mm.`;
+
+goView('mech', true);
+applyToggles(); updateUI();
+requestAnimationFrame(frame);
+window.__dbg = {setTarget, goView, camera, controls, VALID, settings, get current(){return current}};
+</script>
+</body>
+</html>

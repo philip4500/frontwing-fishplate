@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Front wing — fishplate flap adjustment</title>
 <style>
 :root{
@@ -94,7 +96,60 @@ hr{border:none;border-top:1px solid var(--sep);margin:18px 0 14px}
 .tip{position:fixed;pointer-events:none;font-size:12px;background:rgba(29,29,31,.86);color:#fff;padding:6px 9px;border-radius:8px;opacity:0;transition:opacity .12s;line-height:1.35;z-index:5}
 .tip small{color:rgba(255,255,255,.7)}
 #loading{position:fixed;inset:0;display:grid;place-items:center;font-size:13px;color:var(--label2);pointer-events:none}
-@media (prefers-reduced-motion:reduce){.thumb{transition:none}}
+@media (prefers-reduced-motion:reduce){.thumb,.panel{transition:none!important}}
+/* Sheet grabber (phones only) */
+.grab{display:none}
+.legend-in{display:none}
+button,.track{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* ---------- Phones: controls become a bottom sheet ---------- */
+@media (max-width:760px){
+  header{top:calc(env(safe-area-inset-top) + 12px);left:16px;right:16px;max-width:none}
+  header h1{font-size:19px}
+  header p,.legend{display:none}
+  .dock{top:calc(env(safe-area-inset-top) + 44px);left:12px;right:12px;bottom:auto;transform:none;padding:4px;gap:6px;border-radius:12px}
+  .dock .seg{flex:1;width:auto}
+  .seg button{padding:8px 4px;font-size:13px}
+  .play{height:36px;padding:0 12px}
+  .panel{--peek:calc(196px + env(safe-area-inset-bottom));
+    top:auto;left:0;right:0;bottom:0;width:auto;max-height:82vh;max-height:82dvh;
+    border-radius:20px 20px 0 0;border-bottom:none;padding:0 18px calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(calc(100% - var(--peek)));transition:transform .38s cubic-bezier(.32,.72,0,1);overflow:hidden;
+    box-shadow:0 -6px 30px rgba(0,0,0,.10)}
+  .panel.open{transform:none;overflow:auto;overscroll-behavior:contain}
+  .grab{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;border:none;background:none;padding:8px 0 6px;cursor:pointer;
+    position:sticky;top:0;z-index:1;color:var(--label3);font:500 11px -apple-system,sans-serif;
+    margin:0 -18px 2px;width:calc(100% + 36px);background:rgba(250,250,252,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+  .grab i{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3)}
+  .panel .readout{justify-content:space-between}
+  .big{font-size:40px}
+  .sub{font-size:12px;margin-top:4px}
+  .stepper{margin-top:10px}
+  .stepbtn{width:44px;height:44px;font-size:22px}
+  .track{height:44px}
+  .rail,.fillbar{top:20px}
+  .tick{top:29px}
+  .thumb{top:8px;width:28px;height:28px;margin-left:-14px}
+  .scale{margin:0 54px}
+  .row{padding:12px 0;font-size:15px}
+  .inset svg{height:130px}
+  hr.legend-in{display:block}
+  div.legend-in{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:12.5px;color:var(--label2)}
+  .legend-in span{display:flex;align-items:center;gap:6px}
+  .legend-in i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+  .lbl{font-size:10px;padding:3px 7px}
+}
+/* ---------- Short landscape screens (phones sideways) ---------- */
+@media (min-width:761px) and (max-height:520px){
+  header p,.legend{display:none}
+  header h1{font-size:18px}
+  header{top:12px;left:16px}
+  .panel{width:300px;top:8px;right:8px;bottom:8px;padding:14px}
+  .big{font-size:36px}
+  .dock{bottom:8px;transform:translateX(calc(-50% - 154px))}
+  .dock .seg{width:270px}
+}
+
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -115,7 +170,8 @@ hr{border:none;border-top:1px solid var(--sep);margin:18px 0 14px}
   <span><i style="background:var(--green);border-radius:50%"></i>Pin / pivot</span>
 </div>
 
-<aside class="panel" aria-label="Controls">
+<aside class="panel" id="panel" aria-label="Controls">
+  <button class="grab" id="grab" aria-expanded="false" aria-controls="panel"><i></i><span id="grabTxt">More</span></button>
   <p class="eyebrow">Flap angle</p>
   <div class="readout"><span class="big" id="val">0.0°</span><span class="unitnote">vs. CAD nominal</span></div>
   <div class="sub" id="dir">Trailing edge <b>up</b> = more angle of attack</div>
@@ -142,6 +198,13 @@ hr{border:none;border-top:1px solid var(--sep);margin:18px 0 14px}
     <div class="inset"><svg id="svgZoom" aria-label="Vernier hole close-up"></svg><div class="cap">Vernier holes · <span style="color:var(--green)">●</span> pinned</div></div>
   </div>
 
+  <hr class="legend-in">
+  <div class="legend-in" aria-label="Legend">
+    <span><i style="background:var(--orange)"></i>Flap segment</span>
+    <span><i style="background:var(--red)"></i>Flap fishplate</span>
+    <span><i style="background:var(--slate)"></i>Fixed fishplate</span>
+    <span><i style="background:var(--green);border-radius:50%"></i>Pin / pivot</span>
+  </div>
   <hr>
   <div class="row"><label for="tGhost">Ghost at nominal</label><span class="sw"><input type="checkbox" id="tGhost" checked><span></span></span></div>
   <div class="row"><label for="tAxis">Pivot axis</label><span class="sw"><input type="checkbox" id="tAxis" checked><span></span></span></div>
@@ -198,7 +261,8 @@ const MIN = VALID[0], MAX = VALID[VALID.length-1];
 /* ---------- Renderer / scene ---------- */
 const stage = $('stage');
 const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const LOWPOWER = matchMedia('(max-width:760px), (pointer:coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, LOWPOWER ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -213,7 +277,7 @@ scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.75;
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(900, -300, 1600); sun.target.position.set(620, 0, 120);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = true; sun.shadow.mapSize.set(LOWPOWER ? 1024 : 2048, LOWPOWER ? 1024 : 2048);
 Object.assign(sun.shadow.camera, {left:-900, right:900, top:900, bottom:-900, near:100, far:4000});
 sun.shadow.bias = -0.0004; sun.shadow.radius = 6;
 scene.add(sun, sun.target);
@@ -222,11 +286,16 @@ ground.position.set(620, 0, 30); ground.receiveShadow = true; scene.add(ground);
 
 const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 5, 20000);
 camera.up.set(0,0,1);
-const PANEL = 376;
-function applyOffset(){ const p = innerWidth > 900 ? PANEL : 0; camera.setViewOffset(innerWidth + p, innerHeight, p, 0, innerWidth, innerHeight); camera.updateProjectionMatrix(); }
+const isPhone = () => matchMedia('(max-width:760px)').matches;
+function applyOffset(){
+  const W = innerWidth, H = innerHeight;
+  if (isPhone()) { const p = 110; camera.setViewOffset(W, H + p, 0, p, W, H); }      // lift scene above the sheet
+  else { const p = W > 900 ? (H <= 520 ? 316 : 376) : 0; camera.setViewOffset(W + p, H, p, 0, W, H); }
+  camera.updateProjectionMatrix();
+}
 applyOffset();
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 120; controls.maxDistance = 6000;
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 120; controls.maxDistance = 9000;
 
 /* ---------- Materials ---------- */
 const CLIP = new THREE.Plane(new THREE.Vector3(0, -1, 0), 607);
@@ -347,6 +416,7 @@ const lblAxis = label('Pivot axis', 'o', new THREE.Vector3(PX, yMid, PZ + 6)); s
 const hf0 = S[0].hf[0];
 const lblPin = label('Vernier pin', '', new THREE.Vector3(0,0,0)); sideR.add(lblPin);
 const lblAngle = label('', 'o', new THREE.Vector3()); sideR.add(lblAngle);
+if (matchMedia('(max-width:760px), (max-height:520px)').matches) lblAngle.visible = false;   // the sheet already shows the angle
 
 /* ---------- Slider UI ---------- */
 const track = $('track'), thumb = $('thumb'), fillbar = $('fillbar');
@@ -456,7 +526,7 @@ const applyToggles = () => {
 
 /* ---------- Camera presets ---------- */
 const VIEWS = {
-  overview: {pos:[2350, 1900, 1500], tgt:[600, 0, 150],   fov:30},
+  overview: {pos:[2350, 1900, 1500], tgt:[600, 0, 150],   fov:30, maxBack:2.7},
   mech:     {pos:[-330, 860, 720],   tgt:[410, 460, 200], fov:30},
   side:     {pos:[400, 2900, 215],   tgt:[400, 470, 215], fov:11},
 };
@@ -469,7 +539,9 @@ function goView(k, instant=false) {
   for (const l of [lblAxis, lblPin, lblAngle]) l.element.classList.toggle('hidden', k === 'overview');
   [...$('views').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === k));
   const from = {pos: camera.position.clone(), tgt: controls.target.clone(), fov: camera.fov};
-  const to = {pos: new THREE.Vector3(...v.pos), tgt: new THREE.Vector3(...v.tgt), fov: v.fov};
+  const tgtV = new THREE.Vector3(...v.tgt), aspect = innerWidth / innerHeight;
+  const back = aspect < 1.1 ? Math.min(v.maxBack || 1.8, (v.maxBack ? 1.25 : 1.0) / aspect) : 1;   // portrait: pull back to fit
+  const to = {pos: new THREE.Vector3(...v.pos).sub(tgtV).multiplyScalar(back).add(tgtV), tgt: tgtV, fov: v.fov};
   if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { camAnim = {from:to, to, t0:-1e9}; return; }
   camAnim = {from, to, t0: performance.now()};
 }
@@ -492,6 +564,7 @@ $('play').onclick = () => {
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = $('tip');
 let lastPick = 0;
 renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
   const now = performance.now(); if (now - lastPick < 60) return; lastPick = now;
   mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
   ray.setFromCamera(mouse, camera);
@@ -544,10 +617,18 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 frame.first = true;
-controls.addEventListener('start', () => camAnim = null);
+controls.addEventListener('start', () => { camAnim = null; setSheet(false); });
+function setSheet(open) {
+  $('panel').classList.toggle('open', open);
+  $('grab').setAttribute('aria-expanded', open); $('grabTxt').textContent = open ? 'Less' : 'More';
+  if (!open) $('panel').scrollTop = 0;
+}
+$('grab').onclick = () => setSheet(!$('panel').classList.contains('open'));
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; applyOffset();
+  if (!isPhone()) setSheet(false);
+  goView(viewKey, true);
   renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
 });
 

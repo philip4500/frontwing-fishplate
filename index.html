@@ -74,7 +74,8 @@ hr{border:none;border-top:1px solid var(--sep);margin:18px 0 14px}
 .row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;font-size:13.5px}
 .row+.row{border-top:1px solid var(--sep)}
 .sw{position:relative;width:42px;height:26px;flex:none}
-.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;z-index:1}
+.sw input{-webkit-appearance:none;appearance:none;position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
+label.row{cursor:pointer;-webkit-user-select:none;user-select:none}
 .sw span{position:absolute;inset:0;border-radius:13px;background:var(--fill2);transition:background .2s}
 .sw span:after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
 .sw input:checked+span{background:#34c759}
@@ -207,10 +208,10 @@ button,.track{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
     <span><i style="background:var(--green);border-radius:50%"></i>Pin / pivot</span>
   </div>
   <hr>
-  <div class="row"><label for="tGhost">Ghost at nominal</label><span class="sw"><input type="checkbox" id="tGhost" checked><span></span></span></div>
-  <div class="row"><label for="tAxis">Pivot axis</label><span class="sw"><input type="checkbox" id="tAxis" checked><span></span></span></div>
-  <div class="row"><label for="tSkins">Wing skins</label><span class="sw"><input type="checkbox" id="tSkins" checked><span></span></span></div>
-  <div class="row"><label for="tXray">X-ray skins</label><span class="sw"><input type="checkbox" id="tXray"><span></span></span></div>
+  <label class="row"><span>Ghost at nominal</span><span class="sw"><input type="checkbox" id="tGhost" checked><span></span></span></label>
+  <label class="row"><span>Pivot axis</span><span class="sw"><input type="checkbox" id="tAxis" checked><span></span></span></label>
+  <label class="row"><span>Wing skins</span><span class="sw"><input type="checkbox" id="tSkins" checked><span></span></span></label>
+  <label class="row"><span>X-ray skins</span><span class="sw"><input type="checkbox" id="tXray"><span></span></span></label>
 
   <p class="note" id="note"></p>
 </aside>

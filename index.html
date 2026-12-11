@@ -234,7 +234,10 @@ import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.j
 
 const $ = id => document.getElementById(id);
 const deg = Math.PI/180;
-const mech = await (await fetch('mech.json')).json();
+// Bump ASSET_V whenever wing.glb / skins.glb / mech.json change, so browsers fetch the new files instead of a cached copy
+const ASSET_V = '2026-12-11-revB';
+const asset = f => `${f}?v=${ASSET_V}`;
+const mech = await (await fetch(asset('mech.json'))).json();
 const [PX, PZ] = mech.pivot;
 
 /* ---------- Vernier analysis: which flap angles can actually be pinned ---------- */
@@ -327,7 +330,7 @@ const ROLE = {
 const MOVING = new Set([...S.map(s=>s.moving), ...(mech.extraMoving||[])]), FIXED = new Set([...S.map(s=>s.fixed), ...(mech.extraFixed||[])]);
 
 /* ---------- Load CAD ---------- */
-const [gltf, skinsGltf] = await Promise.all(['wing.glb', 'skins.glb'].map(u => new GLTFLoader().loadAsync(u)));
+const [gltf, skinsGltf] = await Promise.all(['wing.glb', 'skins.glb'].map(u => new GLTFLoader().loadAsync(asset(u))));
 $('loading').remove();
 const root = new THREE.Group(); scene.add(root);
 // Pivot frames: one for the modelled (right, +y) side and one mirrored copy (left, −y).

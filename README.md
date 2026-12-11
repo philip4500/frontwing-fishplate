@@ -15,3 +15,5 @@ Open: double-click `start.command` (it starts a local server and opens http://lo
 `wing.glb` has rev B of 0982, 0985, 0892 and 0894 from `ER27_FW_fishplates_midrib_4_new_parts.stp`, merged with
 `tools/merge.py old.glb new.glb wing.glb "OLD=NEW:SRC,..."`. The middle rib 0892-B now turns on the flap pivot (424, 196),
 so it is listed in `extraMoving`; its support 0894-B is in `extraFixed`. Hole patterns and outlines come from `tools/wires.py`.
+
+After changing `wing.glb`, `skins.glb` or `mech.json`, bump `ASSET_V` in `index.html` so browsers don't show a cached copy.

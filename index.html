@@ -236,7 +236,7 @@ import {CSS2DRenderer, CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.j
 const $ = id => document.getElementById(id);
 const deg = Math.PI/180;
 // Bump ASSET_V whenever wing.glb / skins.glb / mech.json change, so browsers fetch the new files instead of a cached copy
-const ASSET_V = '2026-12-11-revB';
+const ASSET_V = '2026-12-11-revB2';
 const asset = f => `${f}?v=${ASSET_V}`;
 const mech = await (await fetch(asset('mech.json'))).json();
 const [PX, PZ] = mech.pivot;
@@ -318,8 +318,8 @@ const M = {
 };
 
 const ROLE = {
-  'ER27-0501P-0981': 'Fixed fishplate · inboard · 12-hole vernier',
-  'ER27-0501P-0984': 'Fixed fishplate · outboard · 12-hole vernier',
+  'ER27-0501P-0981-B': 'Fixed fishplate (rev B) · inboard · 12-hole vernier',
+  'ER27-0501P-0984-B': 'Fixed fishplate (rev B) · outboard · 12-hole vernier',
   'ER27-0501P-0982-B': 'Flap fishplate (rev B) · inboard · rotates · 6-hole vernier',
   'ER27-0501P-0985-B': 'Flap fishplate (rev B) · outboard · rotates · 6-hole vernier',
   'ER27-0501P-0892-B': 'Middle rib (rev B) · rotates with the flap on the pivot',
@@ -643,7 +643,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); labels.setSize(innerWidth, innerHeight);
 });
 
-$('note').textContent = 'Structure from fishplatetestasm_asm.stp; rev B moving fishplates (0982-B, 0985-B), middle rib 0892-B and its support 0894-B from ER27_FW_fishplates_midrib_4_new_parts.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
+$('note').textContent = 'Structure from fishplatetestasm_asm.stp; rev B fishplates (0981-B, 0982-B, 0984-B, 0985-B), middle rib 0892-B and its support 0894-B from ER27_FW_fishplates_midrib_6_new_parts.stp; skins from er27-0501a-0110_asmsurfaces.stp. '
   + 'Flap skins 0827 and 0828/0829 are cut at the fishplate planes, y ±350 and ±600 mm; the piece between the cuts rotates. '
   + 'These parts exist only on the right side in the files, so the left side is a mirror. Pin positions come from the hole pattern: '
   + `${S[0].hf.length} fixed holes × ${S[0].hm.length} flap holes about the pivot at x ${PX}, z ${PZ} mm.`;
